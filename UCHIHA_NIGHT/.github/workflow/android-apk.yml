@@ -1,0 +1,52 @@
+name: UCHIHA NIGHT Android Build
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_type:
+        description: APK build type
+        required: true
+        default: release
+        type: choice
+        options:
+          - release
+          - debug
+  push:
+    branches: [ "main" ]
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Build APK
+        shell: bash
+        run: |
+          chmod +x scripts/build_android.sh
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            ./scripts/build_android.sh "${{ inputs.build_type }}"
+          else
+            ./scripts/build_android.sh release
+          fi
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: uchiha-night-${{ github.event_name == 'workflow_dispatch' && inputs.build_type || 'release' }}-apk
+          path: build/app/outputs/flutter-apk/*.apk
+          if-no-files-found: error
+          retention-days: 14
